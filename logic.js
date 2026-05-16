@@ -40,6 +40,24 @@
     return hexagrams.find((item) => item.code === code) || null;
   }
 
+  function parseCodeText(codeText) {
+    const source = String(codeText || "").trim();
+    const match = source.match(/^([01]{6})(?:\(([^,，()]+)[,，]([^()]+)\))?/);
+    if (!match) {
+      return { code: "", omen: "", grade: "" };
+    }
+
+    return {
+      code: match[1],
+      omen: match[2] || "",
+      grade: match[3] || "",
+    };
+  }
+
+  function isDownDownHexagram(hexagram) {
+    return hexagram?.grade === "下下卦";
+  }
+
   function createInitialState() {
     return {
       attempt: 1,
@@ -60,7 +78,9 @@
     coinsToLine,
     createInitialState,
     findHexagramByCode,
+    isDownDownHexagram,
     linesToCode,
+    parseCodeText,
     resetForRecast,
   };
 });

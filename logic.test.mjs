@@ -7,7 +7,9 @@ const {
   coinsToLine,
   createInitialState,
   findHexagramByCode,
+  isDownDownHexagram,
   linesToCode,
+  parseCodeText,
   resetForRecast,
 } = require("./logic.js");
 
@@ -72,4 +74,17 @@ test("resetForRecast clears lines and increments attempt count", () => {
     lines: [],
     stage: "casting",
   });
+});
+
+test("parseCodeText extracts code, omen, and grade", () => {
+  assert.deepEqual(parseCodeText("111111(困龙得水,上上卦)"), {
+    code: "111111",
+    omen: "困龙得水",
+    grade: "上上卦",
+  });
+});
+
+test("isDownDownHexagram detects only 下下卦", () => {
+  assert.equal(isDownDownHexagram({ grade: "下下卦" }), true);
+  assert.equal(isDownDownHexagram({ grade: "上上卦" }), false);
 });

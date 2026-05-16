@@ -493,6 +493,21 @@
         font-size: 15px;
       }
 
+      .luck-badge {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        width: fit-content;
+        margin-top: 14px;
+        padding: 8px 12px;
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--brass-light), var(--brass));
+        border-radius: 999px;
+        box-shadow: 0 12px 28px rgba(214, 168, 78, 0.2);
+      }
+
       .result-visual {
         display: grid;
         grid-template-columns: 122px 1fr;
@@ -555,6 +570,151 @@
 
       .result-actions .secondary-action {
         margin-top: 0;
+      }
+
+      .result-actions-grid {
+        display: grid;
+        gap: 10px;
+      }
+
+      .ghost-action {
+        width: 100%;
+        min-height: 50px;
+        color: var(--paper);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(247, 234, 210, 0.16);
+        border-radius: 999px;
+      }
+
+      .villain-panel,
+      .share-panel {
+        display: none;
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(247, 234, 210, 0.14);
+        border-radius: 8px;
+      }
+
+      .villain-panel.active,
+      .share-panel.active {
+        display: block;
+      }
+
+      .villain-stage {
+        position: relative;
+        display: grid;
+        min-height: 150px;
+        place-items: center;
+      }
+
+      .paper-villain {
+        position: relative;
+        width: 78px;
+        height: 116px;
+        background: linear-gradient(180deg, #f6e8ca, #c9ad78);
+        border: 2px solid rgba(69, 42, 14, 0.45);
+        clip-path: polygon(50% 0, 66% 18%, 82% 16%, 74% 42%, 90% 62%, 66% 62%, 62% 100%, 38% 100%, 34% 62%, 10% 62%, 26% 42%, 18% 16%, 34% 18%);
+        filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.45));
+      }
+
+      .paper-villain::after {
+        position: absolute;
+        inset: 34px 18px auto;
+        height: 2px;
+        content: "";
+        background: rgba(69, 42, 14, 0.65);
+        box-shadow:
+          0 12px 0 rgba(69, 42, 14, 0.65),
+          12px 6px 0 rgba(232, 72, 53, 0.8),
+          -12px 6px 0 rgba(232, 72, 53, 0.8);
+      }
+
+      .stomp-foot {
+        position: absolute;
+        top: 4px;
+        width: 92px;
+        height: 48px;
+        background: linear-gradient(135deg, #2c241b, #090806);
+        border: 2px solid rgba(247, 234, 210, 0.2);
+        border-radius: 44px 44px 18px 18px;
+        opacity: 0;
+        transform: translateY(-60px) rotate(-8deg);
+      }
+
+      .villain-panel.stomping .stomp-foot {
+        animation: stomp 760ms ease-in-out 3;
+      }
+
+      .villain-panel.stomping .paper-villain {
+        animation: flatten 760ms ease-in-out 3;
+      }
+
+      .villain-text {
+        margin: 8px 0 0;
+        color: var(--jade);
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .share-card {
+        position: relative;
+        overflow: hidden;
+        padding: 18px;
+        color: var(--paper);
+        background:
+          radial-gradient(circle at 18% 16%, rgba(214, 168, 78, 0.24), transparent 34%),
+          linear-gradient(145deg, #1d1911, #0b0c0a);
+        border: 1px solid rgba(214, 168, 78, 0.34);
+        border-radius: 8px;
+      }
+
+      .share-card-title {
+        margin: 0;
+        font-size: 30px;
+        line-height: 1.1;
+      }
+
+      .share-card-meta {
+        margin: 10px 0 0;
+        color: var(--brass-light);
+        font-size: 14px;
+      }
+
+      .share-card-text {
+        margin: 14px 0 0;
+        color: rgba(247, 234, 210, 0.82);
+        font-size: 13px;
+        line-height: 1.65;
+      }
+
+      .share-tip {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      @keyframes stomp {
+        0%,
+        100% {
+          opacity: 0;
+          transform: translateY(-60px) rotate(-8deg);
+        }
+        44%,
+        62% {
+          opacity: 1;
+          transform: translateY(42px) rotate(2deg);
+        }
+      }
+
+      @keyframes flatten {
+        0%,
+        100% {
+          transform: scaleY(1);
+        }
+        52% {
+          transform: scaleY(0.58) translateY(22px);
+        }
       }
 
       @keyframes rise {
@@ -813,6 +973,7 @@
           <p class="result-kicker" id="resultKicker">天意已落定</p>
           <h2 class="result-title" id="resultTitle">乾为天</h2>
           <p class="result-vibe" id="resultVibe"></p>
+          <div class="luck-badge" id="luckBadge"></div>
         </header>
 
         <section class="result-visual">
@@ -825,10 +986,31 @@
 
         <section class="reading" id="reading"></section>
 
+        <section class="villain-panel" id="villainPanel" aria-live="polite">
+          <div class="villain-stage">
+            <div class="stomp-foot"></div>
+            <div class="paper-villain"></div>
+          </div>
+          <p class="villain-text" id="villainText">下下卦别怕，霉运可以转移。</p>
+        </section>
+
+        <section class="share-panel" id="sharePanel" aria-live="polite">
+          <div class="share-card" id="shareCard">
+            <p class="share-card-title" id="shareCardTitle"></p>
+            <p class="share-card-meta" id="shareCardMeta"></p>
+            <p class="share-card-text" id="shareCardText"></p>
+          </div>
+          <p class="share-tip" id="shareTip">可截图保存，或使用系统分享发给朋友。</p>
+        </section>
+
         <div class="result-actions">
-          <button class="secondary-action" id="recastButton" type="button">
-            我命由我不由天，再摇一次
-          </button>
+          <div class="result-actions-grid">
+            <button class="ghost-action" id="shareButton" type="button">分享卦象</button>
+            <button class="secondary-action" id="villainButton" type="button">踩小人转运</button>
+            <button class="secondary-action" id="recastButton" type="button">
+              我命由我不由天，再摇一次
+            </button>
+          </div>
         </div>
       </section>
     </main>
@@ -862,10 +1044,20 @@
         resultKicker: document.querySelector("#resultKicker"),
         resultTitle: document.querySelector("#resultTitle"),
         resultVibe: document.querySelector("#resultVibe"),
+        luckBadge: document.querySelector("#luckBadge"),
         resultLines: document.querySelector("#resultLines"),
         resultNumber: document.querySelector("#resultNumber"),
         resultCode: document.querySelector("#resultCode"),
         reading: document.querySelector("#reading"),
+        villainPanel: document.querySelector("#villainPanel"),
+        villainButton: document.querySelector("#villainButton"),
+        villainText: document.querySelector("#villainText"),
+        shareButton: document.querySelector("#shareButton"),
+        sharePanel: document.querySelector("#sharePanel"),
+        shareCardTitle: document.querySelector("#shareCardTitle"),
+        shareCardMeta: document.querySelector("#shareCardMeta"),
+        shareCardText: document.querySelector("#shareCardText"),
+        shareTip: document.querySelector("#shareTip"),
       };
 
       const castingCopy = [
@@ -940,11 +1132,15 @@
 
       function renderReading(hexagram) {
         const items = [
+          ["编码", hexagram.overview.codeText],
           ["卦辞", hexagram.overview.guaci],
           ["推断", hexagram.overview.tuiduan],
+          ["大象", hexagram.overview.daxiang],
           ["运势", hexagram.overview.yunshi],
           ["爱情", hexagram.overview.love],
           ["疾病", hexagram.overview.illness],
+          ["失物", hexagram.overview.lost],
+          ["诉讼", hexagram.overview.lawsuit],
           ["原文", hexagram.original],
         ].filter((item) => item[1]);
 
@@ -960,6 +1156,12 @@
           .join("");
       }
 
+      function renderShareCard(hexagram) {
+        els.shareCardTitle.textContent = `${hexagram.name}`;
+        els.shareCardMeta.textContent = `${hexagram.omen} · ${hexagram.grade}`;
+        els.shareCardText.textContent = hexagram.overview.guaci || hexagram.overview.tuiduan || "";
+      }
+
       function showResult() {
         const bits = state.lines.map((line) => line.bit);
         const code = logic.linesToCode(bits);
@@ -973,10 +1175,20 @@
         els.resultKicker.textContent = state.attempt === 1 ? "天意已落定" : "你又改了一次剧本";
         els.resultTitle.textContent = hexagram.name;
         els.resultVibe.textContent = hexagram.vibe;
+        els.luckBadge.textContent = `${hexagram.omen} · ${hexagram.grade}`;
         els.resultLines.innerHTML = renderHexagramLines(hexagram.code);
         els.resultNumber.textContent = `第 ${String(hexagram.number).padStart(2, "0")} 卦`;
         els.resultCode.textContent = `编码 ${hexagram.code}`;
         renderReading(hexagram);
+        renderShareCard(hexagram);
+        els.villainPanel.classList.remove("active", "stomping");
+        els.sharePanel.classList.remove("active");
+        els.villainText.textContent = "下下卦别怕，霉运可以转移。";
+        els.villainButton.hidden = !logic.isDownDownHexagram(hexagram);
+        els.villainButton.textContent = "踩小人转运";
+        els.villainButton.disabled = false;
+        state.villainResolved = false;
+        state.currentHexagram = hexagram;
         setStage("result");
       }
 
@@ -1021,9 +1233,65 @@
         renderCast();
       }
 
+      async function shareResult() {
+        const hexagram = state.currentHexagram;
+        if (!hexagram) return;
+
+        const shareData = {
+          title: `我摇到了${hexagram.name}`,
+          text: `${hexagram.omen} · ${hexagram.grade}：${hexagram.overview.guaci || ""}`,
+          url: window.location.href,
+        };
+
+        els.sharePanel.classList.add("active");
+        if (navigator.share) {
+          try {
+            await navigator.share(shareData);
+            els.shareTip.textContent = "分享面板已打开。";
+            return;
+          } catch (error) {
+            if (error?.name === "AbortError") {
+              els.shareTip.textContent = "已取消分享，可截图保存这张卦象卡。";
+              return;
+            }
+          }
+        }
+
+        try {
+          await navigator.clipboard.writeText(`${shareData.title}\n${shareData.text}\n${shareData.url}`);
+          els.shareTip.textContent = "链接和卦象已复制，可截图保存这张卡片分享。";
+        } catch {
+          els.shareTip.textContent = "可截图保存这张卦象卡，或复制浏览器地址分享。";
+        }
+      }
+
+      function stompVillain() {
+        if (state.villainResolved) {
+          recast();
+          return;
+        }
+
+        els.villainPanel.classList.add("active");
+        els.villainPanel.classList.remove("stomping");
+        void els.villainPanel.offsetWidth;
+        els.villainPanel.classList.add("stomping");
+        els.villainButton.disabled = true;
+        els.villainButton.textContent = "正在踩小人...";
+        els.villainText.textContent = "踩住它，别让霉运回头。";
+        window.setTimeout(() => {
+          els.villainPanel.classList.remove("stomping");
+          els.villainText.textContent = "霉运已转移到小人身上。";
+          els.villainButton.disabled = false;
+          els.villainButton.textContent = "重新摇一卦";
+          state.villainResolved = true;
+        }, 2350);
+      }
+
       els.startButton.addEventListener("click", startCasting);
       els.tossButton.addEventListener("click", tossLine);
       els.recastButton.addEventListener("click", recast);
+      els.shareButton.addEventListener("click", shareResult);
+      els.villainButton.addEventListener("click", stompVillain);
 
       renderCast();
     </script>
