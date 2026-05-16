@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#10100d" />
+    <title>每日一卦</title>
+    <style>
+      :root {
+        --ink: #10100d;
+        --ink-soft: #1d1b16;
+        --paper: #f7ead2;
+        --muted: #b9a98f;
+        --brass: #d6a84e;
+        --brass-light: #ffe1a1;
+        --red: #e84835;
+        --jade: #5cc4a0;
+        --line: rgba(247, 234, 210, 0.18);
+        --shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+        margin: 0;
+        background: var(--ink);
+        color: var(--paper);
+        font-family:
+          "Songti SC", "Noto Serif SC", "STSong", "PingFang SC", "Microsoft YaHei",
+          serif;
+      }
+
+      body {
+        overflow-x: hidden;
+      }
+
+      button {
+        border: 0;
+        color: inherit;
+        font: inherit;
+      }
+
+      .app {
+        position: relative;
+        min-height: 100svh;
+        padding: max(18px, env(safe-area-inset-top)) 18px
+          max(22px, env(safe-area-inset-bottom));
+        overflow: hidden;
+        isolation: isolate;
+      }
+
+      .app::before {
+        position: fixed;
+        inset: 0;
+        z-index: -3;
+        content: "";
+        background:
+          radial-gradient(circle at 22% 14%, rgba(214, 168, 78, 0.22), transparent 30%),
+          radial-gradient(circle at 78% 68%, rgba(92, 196, 160, 0.12), transparent 32%),
+          linear-gradient(145deg, #17140f 0%, #0c0d0b 52%, #17110e 100%);
+      }
+
+      .app::after {
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        pointer-events: none;
+        content: "";
+        opacity: 0.18;
+        background-image:
+          linear-gradient(var(--line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--line) 1px, transparent 1px);
+        background-size: 42px 42px;
+        mask-image: linear-gradient(to bottom, #000 0%, transparent 74%);
+      }
+
+      .stage {
+        display: none;
+        min-height: calc(100svh - 40px);
+        animation: rise 420ms ease both;
+      }
+
+      .stage.active {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 34px;
+        letter-spacing: 0;
+      }
+
+      .brand {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 24px;
+        height: 24px;
+        place-items: center;
+        color: var(--ink);
+        background: var(--brass);
+        border-radius: 50%;
+        box-shadow: 0 0 24px rgba(214, 168, 78, 0.5);
+      }
+
+      .attempt-pill {
+        padding: 7px 10px;
+        font-size: 12px;
+        color: var(--paper);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(247, 234, 210, 0.12);
+        border-radius: 999px;
+      }
+
+      .opening {
+        justify-content: space-between;
+      }
+
+      .opening-hero {
+        display: grid;
+        flex: 1;
+        place-items: center;
+        padding: 34px 0 12px;
+      }
+
+      .oracle-scene {
+        position: relative;
+        width: min(78vw, 330px);
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+      }
+
+      .halo {
+        position: absolute;
+        width: 86%;
+        aspect-ratio: 1;
+        border: 1px solid rgba(214, 168, 78, 0.26);
+        border-radius: 50%;
+        animation: breathe 4s ease-in-out infinite;
+      }
+
+      .halo:nth-child(2) {
+        width: 66%;
+        animation-delay: -1.2s;
+      }
+
+      .daily-lines,
+      .result-lines {
+        display: grid;
+        gap: 10px;
+        width: 138px;
+      }
+
+      .gua-line {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        height: 12px;
+      }
+
+      .gua-line.yin {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .gua-line span {
+        display: block;
+        background: linear-gradient(90deg, #f3dfb5, #b98029);
+        border-radius: 2px;
+        box-shadow: 0 0 16px rgba(214, 168, 78, 0.34);
+      }
+
+      .daily-lines .gua-line {
+        opacity: 0;
+        transform: translateY(10px);
+        animation: drawLine 760ms ease forwards;
+      }
+
+      .daily-lines .gua-line:nth-child(2) {
+        animation-delay: 130ms;
+      }
+
+      .daily-lines .gua-line:nth-child(3) {
+        animation-delay: 260ms;
+      }
+
+      .daily-lines .gua-line:nth-child(4) {
+        animation-delay: 390ms;
+      }
+
+      .daily-lines .gua-line:nth-child(5) {
+        animation-delay: 520ms;
+      }
+
+      .daily-lines .gua-line:nth-child(6) {
+        animation-delay: 650ms;
+      }
+
+      .orbit-coin {
+        position: absolute;
+        width: 54px;
+        aspect-ratio: 1;
+        filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.42));
+        animation: orbitCoin 5.8s linear infinite;
+      }
+
+      .orbit-coin img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .opening-copy {
+        position: relative;
+        z-index: 1;
+        padding-bottom: 20px;
+      }
+
+      .eyebrow {
+        margin: 0 0 12px;
+        font-size: 13px;
+        color: var(--brass-light);
+      }
+
+      h1,
+      h2 {
+        margin: 0;
+        letter-spacing: 0;
+      }
+
+      h1 {
+        max-width: 8em;
+        font-size: clamp(46px, 16vw, 72px);
+        line-height: 0.94;
+      }
+
+      .lead {
+        max-width: 24em;
+        margin: 18px 0 0;
+        font-size: 15px;
+        line-height: 1.8;
+        color: var(--muted);
+      }
+
+      .primary-action,
+      .secondary-action {
+        width: 100%;
+        min-height: 54px;
+        margin-top: 24px;
+        font-weight: 700;
+        letter-spacing: 0;
+        border-radius: 999px;
+      }
+
+      .primary-action {
+        color: #1e1308;
+        background: linear-gradient(135deg, var(--brass-light), var(--brass) 56%, #b96c23);
+        box-shadow: 0 14px 34px rgba(214, 168, 78, 0.28);
+      }
+
+      .primary-action:disabled {
+        color: rgba(247, 234, 210, 0.48);
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: none;
+      }
+
+      .secondary-action {
+        color: var(--paper);
+        background: rgba(232, 72, 53, 0.2);
+        border: 1px solid rgba(232, 72, 53, 0.52);
+      }
+
+      .casting {
+        gap: 22px;
+      }
+
+      .cast-head {
+        padding-top: 18px;
+      }
+
+      .cast-title {
+        margin-top: 14px;
+        font-size: 31px;
+        line-height: 1.16;
+      }
+
+      .cast-subtitle {
+        min-height: 52px;
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.7;
+      }
+
+      .coins-area {
+        position: relative;
+        display: grid;
+        min-height: 292px;
+        place-items: center;
+      }
+
+      .shell-vessel {
+        position: absolute;
+        top: 4px;
+        left: 50%;
+        z-index: 1;
+        width: min(54vw, 214px);
+        transform: translateX(-50%);
+        transform-origin: 50% 64%;
+        filter: drop-shadow(0 26px 32px rgba(0, 0, 0, 0.48));
+      }
+
+      .shell-vessel img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .shell-vessel.shaking {
+        animation: shellShake 820ms cubic-bezier(0.22, 0.85, 0.24, 1.08);
+      }
+
+      .coin-row {
+        position: absolute;
+        top: 138px;
+        left: 50%;
+        z-index: 3;
+        display: flex;
+        gap: clamp(12px, 4vw, 20px);
+        justify-content: center;
+        width: 100%;
+        transform: translateX(-50%);
+      }
+
+      .coin {
+        position: relative;
+        width: clamp(76px, 24vw, 94px);
+        aspect-ratio: 1;
+        perspective: 800px;
+      }
+
+      .coin-face {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.5));
+        transform-style: preserve-3d;
+        transition: transform 420ms ease;
+      }
+
+      .coin-face img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .coin.tossing .coin-face {
+        animation: flip 820ms cubic-bezier(0.22, 0.85, 0.24, 1.08);
+      }
+
+      .coin.tossing {
+        animation: coinReturnCenter 820ms cubic-bezier(0.22, 0.85, 0.24, 1.08);
+      }
+
+      .coin.tossing:nth-child(1) {
+        animation-name: coinReturnLeft;
+      }
+
+      .coin.tossing:nth-child(3) {
+        animation-name: coinReturnRight;
+      }
+
+      .coin-label {
+        position: absolute;
+        right: -2px;
+        bottom: -8px;
+        min-width: 34px;
+        padding: 4px 8px;
+        color: var(--ink);
+        font-size: 12px;
+        text-align: center;
+        background: var(--paper);
+        border-radius: 999px;
+      }
+
+      .line-board {
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(247, 234, 210, 0.12);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      .line-board-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .line-slots {
+        display: grid;
+        gap: 8px;
+      }
+
+      .cast-line {
+        display: grid;
+        grid-template-columns: 54px 1fr 52px;
+        gap: 10px;
+        align-items: center;
+        min-height: 28px;
+        color: rgba(247, 234, 210, 0.48);
+        font-size: 12px;
+      }
+
+      .cast-line.filled {
+        color: var(--paper);
+      }
+
+      .line-symbol {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        height: 9px;
+      }
+
+      .line-symbol.yin {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .line-symbol span {
+        background: rgba(247, 234, 210, 0.28);
+        border-radius: 2px;
+      }
+
+      .cast-line.filled .line-symbol span {
+        background: var(--brass-light);
+      }
+
+      .cast-footer {
+        margin-top: auto;
+      }
+
+      .last-cast {
+        min-height: 24px;
+        margin: 0;
+        color: var(--jade);
+        font-size: 13px;
+        text-align: center;
+      }
+
+      .result {
+        gap: 18px;
+      }
+
+      .result-head {
+        padding-top: 16px;
+      }
+
+      .result-kicker {
+        margin: 0 0 10px;
+        color: var(--red);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .result-title {
+        font-size: 42px;
+        line-height: 1.02;
+      }
+
+      .result-vibe {
+        margin: 12px 0 0;
+        color: var(--brass-light);
+        font-size: 15px;
+      }
+
+      .result-visual {
+        display: grid;
+        grid-template-columns: 122px 1fr;
+        gap: 18px;
+        align-items: center;
+        padding: 18px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(247, 234, 210, 0.12);
+        border-radius: 8px;
+      }
+
+      .result-lines {
+        width: 92px;
+        gap: 8px;
+      }
+
+      .result-number {
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .result-code {
+        margin: 0;
+        color: var(--jade);
+        font-size: 16px;
+      }
+
+      .reading {
+        display: grid;
+        gap: 10px;
+        padding-bottom: 18px;
+      }
+
+      .reading-item {
+        padding: 14px 0;
+        border-bottom: 1px solid rgba(247, 234, 210, 0.12);
+      }
+
+      .reading-label {
+        margin: 0 0 7px;
+        color: var(--brass-light);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .reading-text {
+        margin: 0;
+        color: rgba(247, 234, 210, 0.86);
+        font-size: 14px;
+        line-height: 1.75;
+      }
+
+      .result-actions {
+        position: sticky;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        padding-top: 4px;
+        background: linear-gradient(to top, var(--ink) 74%, transparent);
+      }
+
+      .result-actions .secondary-action {
+        margin-top: 0;
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes breathe {
+        0%,
+        100% {
+          opacity: 0.32;
+          transform: scale(0.94);
+        }
+        50% {
+          opacity: 0.72;
+          transform: scale(1.04);
+        }
+      }
+
+      @keyframes drawLine {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes orbitCoin {
+        from {
+          transform: rotate(0deg) translateX(126px) rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg) translateX(126px) rotate(-360deg);
+        }
+      }
+
+      @keyframes flip {
+        0% {
+          transform: rotateX(0deg) rotateZ(0deg);
+        }
+        42% {
+          transform: rotateX(540deg) rotateZ(24deg);
+        }
+        100% {
+          transform: rotateX(1080deg) rotateZ(0deg);
+        }
+      }
+
+      @keyframes shellShake {
+        0%,
+        100% {
+          transform: translateX(-50%) rotate(0deg) scale(1);
+        }
+        18% {
+          transform: translateX(-50%) rotate(-5deg) scale(1.02);
+        }
+        36% {
+          transform: translateX(-50%) rotate(5deg) scale(0.99);
+        }
+        56% {
+          transform: translateX(-50%) rotate(-3deg) scale(1.02);
+        }
+        74% {
+          transform: translateX(-50%) rotate(2deg) scale(1);
+        }
+      }
+
+      @keyframes coinReturnCenter {
+        0% {
+          transform: translate(0, 0) scale(1);
+          opacity: 1;
+        }
+        30% {
+          transform: translate(0, -56px) scale(0.5);
+          opacity: 0.55;
+        }
+        48% {
+          transform: translate(0, -68px) scale(0.42);
+          opacity: 0.16;
+        }
+        68% {
+          transform: translateY(-128px) scale(1.08);
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(0) scale(1);
+          opacity: 1;
+        }
+      }
+
+      @keyframes coinReturnLeft {
+        0% {
+          transform: translate(0, 0) scale(1);
+          opacity: 1;
+        }
+        30% {
+          transform: translate(92px, -56px) scale(0.5);
+          opacity: 0.55;
+        }
+        48% {
+          transform: translate(104px, -68px) scale(0.42);
+          opacity: 0.16;
+        }
+        68% {
+          transform: translate(-12px, -128px) scale(1.08);
+          opacity: 1;
+        }
+        100% {
+          transform: translate(0, 0) scale(1);
+          opacity: 1;
+        }
+      }
+
+      @keyframes coinReturnRight {
+        0% {
+          transform: translate(0, 0) scale(1);
+          opacity: 1;
+        }
+        30% {
+          transform: translate(-92px, -56px) scale(0.5);
+          opacity: 0.55;
+        }
+        48% {
+          transform: translate(-104px, -68px) scale(0.42);
+          opacity: 0.16;
+        }
+        68% {
+          transform: translate(12px, -128px) scale(1.08);
+          opacity: 1;
+        }
+        100% {
+          transform: translate(0, 0) scale(1);
+          opacity: 1;
+        }
+      }
+
+      @media (max-width: 360px) {
+        .app {
+          padding-right: 14px;
+          padding-left: 14px;
+        }
+
+        .cast-line {
+          grid-template-columns: 46px 1fr 44px;
+        }
+
+        .result-visual {
+          grid-template-columns: 104px 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 1ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="stage opening active" id="openingStage" aria-labelledby="openingTitle">
+        <div class="topbar">
+          <div class="brand"><span class="brand-mark">卦</span><span>今日手气观测站</span></div>
+          <div class="attempt-pill">首次最准</div>
+        </div>
+
+        <div class="opening-hero" aria-hidden="true">
+          <div class="oracle-scene">
+            <div class="halo"></div>
+            <div class="halo"></div>
+            <div class="orbit-coin"><img src="assets/coin-head.png" alt="" /></div>
+            <div class="daily-lines">
+              <div class="gua-line"><span></span></div>
+              <div class="gua-line yin"><span></span><span></span></div>
+              <div class="gua-line"><span></span></div>
+              <div class="gua-line yin"><span></span><span></span></div>
+              <div class="gua-line"><span></span></div>
+              <div class="gua-line yin"><span></span><span></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="opening-copy">
+          <p class="eyebrow">每日第一次最准确</p>
+          <h1 id="openingTitle">摇出今天的卦</h1>
+          <p class="lead">
+            三枚铜钱，六次落定。先听天意，再决定要不要跟命运唱反调。
+          </p>
+          <button class="primary-action" id="startButton" type="button">开始摇卦</button>
+        </div>
+      </section>
+
+      <section class="stage casting" id="castingStage" aria-labelledby="castingTitle">
+        <div class="topbar">
+          <div class="brand"><span class="brand-mark">卦</span><span>六爻生成中</span></div>
+          <div class="attempt-pill" id="attemptPill">第 1 次</div>
+        </div>
+
+        <header class="cast-head">
+          <p class="eyebrow" id="castEyebrow">从初爻开始</p>
+          <h2 class="cast-title" id="castingTitle">摇第 1 爻</h2>
+          <p class="cast-subtitle" id="castSubtitle">
+            心里默念你的问题。别太用力，命运也怕 KPI。
+          </p>
+        </header>
+
+        <div class="coins-area">
+          <div class="shell-vessel" id="shellVessel" aria-hidden="true">
+            <img src="assets/turtle-shell.png" alt="" />
+          </div>
+          <div class="coin-row" id="coinRow" aria-label="三枚铜钱">
+            <div class="coin heads">
+              <div class="coin-face"><img src="assets/coin-head.png" alt="" /></div>
+              <span class="coin-label">正</span>
+            </div>
+            <div class="coin tails">
+              <div class="coin-face"><img src="assets/coin-tail.png" alt="" /></div>
+              <span class="coin-label">反</span>
+            </div>
+            <div class="coin heads">
+              <div class="coin-face"><img src="assets/coin-head.png" alt="" /></div>
+              <span class="coin-label">正</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="line-board" aria-label="已成卦爻">
+          <div class="line-board-head">
+            <span>六爻记录</span>
+            <span id="progressText">0/6</span>
+          </div>
+          <div class="line-slots" id="lineSlots"></div>
+        </section>
+
+        <footer class="cast-footer">
+          <p class="last-cast" id="lastCast"></p>
+          <button class="primary-action" id="tossButton" type="button">摇这一爻</button>
+        </footer>
+      </section>
+
+      <section class="stage result" id="resultStage" aria-labelledby="resultTitle">
+        <div class="topbar">
+          <div class="brand"><span class="brand-mark">卦</span><span>今日卦象</span></div>
+          <div class="attempt-pill" id="resultAttempt">第 1 次</div>
+        </div>
+
+        <header class="result-head">
+          <p class="result-kicker" id="resultKicker">天意已落定</p>
+          <h2 class="result-title" id="resultTitle">乾为天</h2>
+          <p class="result-vibe" id="resultVibe"></p>
+        </header>
+
+        <section class="result-visual">
+          <div class="result-lines" id="resultLines" aria-label="卦象"></div>
+          <div>
+            <p class="result-number" id="resultNumber"></p>
+            <p class="result-code" id="resultCode"></p>
+          </div>
+        </section>
+
+        <section class="reading" id="reading"></section>
+
+        <div class="result-actions">
+          <button class="secondary-action" id="recastButton" type="button">
+            我命由我不由天，再摇一次
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script src="logic.js"></script>
+    <script src="hexagrams-data.js"></script>
+    <script>
+      const logic = window.HexagramLogic;
+      const hexagrams = window.HEXAGRAMS;
+      let state = logic.createInitialState();
+      let isTossing = false;
+
+      const els = {
+        openingStage: document.querySelector("#openingStage"),
+        castingStage: document.querySelector("#castingStage"),
+        resultStage: document.querySelector("#resultStage"),
+        startButton: document.querySelector("#startButton"),
+        tossButton: document.querySelector("#tossButton"),
+        recastButton: document.querySelector("#recastButton"),
+        attemptPill: document.querySelector("#attemptPill"),
+        resultAttempt: document.querySelector("#resultAttempt"),
+        castEyebrow: document.querySelector("#castEyebrow"),
+        castingTitle: document.querySelector("#castingTitle"),
+        castSubtitle: document.querySelector("#castSubtitle"),
+        coinRow: document.querySelector("#coinRow"),
+        coins: Array.from(document.querySelectorAll(".coin")),
+        shellVessel: document.querySelector("#shellVessel"),
+        lineSlots: document.querySelector("#lineSlots"),
+        progressText: document.querySelector("#progressText"),
+        lastCast: document.querySelector("#lastCast"),
+        resultKicker: document.querySelector("#resultKicker"),
+        resultTitle: document.querySelector("#resultTitle"),
+        resultVibe: document.querySelector("#resultVibe"),
+        resultLines: document.querySelector("#resultLines"),
+        resultNumber: document.querySelector("#resultNumber"),
+        resultCode: document.querySelector("#resultCode"),
+        reading: document.querySelector("#reading"),
+      };
+
+      const castingCopy = [
+        "心里默念你的问题。别太用力，命运也怕 KPI。",
+        "这一次就别装随缘了，想问什么，直接问。",
+        "命运给的是草稿，答案你可以自己改。",
+      ];
+
+      function setStage(name) {
+        [els.openingStage, els.castingStage, els.resultStage].forEach((stage) => {
+          stage.classList.remove("active");
+        });
+        document.querySelector(`#${name}Stage`).classList.add("active");
+        state.stage = name;
+      }
+
+      function randomCoins() {
+        return Array.from({ length: 3 }, () => (Math.random() > 0.5 ? "heads" : "tails"));
+      }
+
+      function renderCast() {
+        const nextLine = state.lines.length + 1;
+        els.attemptPill.textContent = `第 ${state.attempt} 次`;
+        els.castEyebrow.textContent = state.attempt === 1 ? "从上往下落定" : "再问一次";
+        els.castingTitle.textContent =
+          state.lines.length >= 6 ? "卦象已成" : `摇第 ${nextLine} 爻`;
+        els.castSubtitle.textContent =
+          state.attempt === 1 ? castingCopy[0] : castingCopy[Math.min(state.attempt - 1, 2)];
+        els.progressText.textContent = `${state.lines.length}/6`;
+        els.tossButton.textContent = state.lines.length >= 5 ? "摇最后一爻" : "摇这一爻";
+        els.tossButton.disabled = isTossing || state.lines.length >= 6;
+
+        const rows = [];
+        for (let displayIndex = 0; displayIndex < 6; displayIndex += 1) {
+          const line = state.lines[displayIndex];
+          const order = displayIndex + 1;
+          const yin = line ? line.bit === "0" : false;
+          rows.push(`
+            <div class="cast-line ${line ? "filled" : ""}">
+              <span>第${order}次</span>
+              <span class="line-symbol ${yin ? "yin" : ""}">
+                <span></span>${yin ? "<span></span>" : ""}
+              </span>
+              <span>${line ? line.label : "未摇"}</span>
+            </div>
+          `);
+        }
+        els.lineSlots.innerHTML = rows.join("");
+      }
+
+      function renderCoins(coins) {
+        coins.forEach((coin, index) => {
+          const node = els.coins[index];
+          const label = node.querySelector(".coin-label");
+          const image = node.querySelector("img");
+          node.classList.toggle("heads", coin === "heads");
+          node.classList.toggle("tails", coin === "tails");
+          image.src = coin === "heads" ? "assets/coin-head.png" : "assets/coin-tail.png";
+          label.textContent = coin === "heads" ? "正" : "反";
+        });
+      }
+
+      function renderHexagramLines(code) {
+        return code
+          .split("")
+          .map((bit) => {
+            const yin = bit === "0";
+            return `<div class="gua-line ${yin ? "yin" : ""}"><span></span>${yin ? "<span></span>" : ""}</div>`;
+          })
+          .join("");
+      }
+
+      function renderReading(hexagram) {
+        const items = [
+          ["卦辞", hexagram.overview.guaci],
+          ["推断", hexagram.overview.tuiduan],
+          ["运势", hexagram.overview.yunshi],
+          ["爱情", hexagram.overview.love],
+          ["疾病", hexagram.overview.illness],
+          ["原文", hexagram.original],
+        ].filter((item) => item[1]);
+
+        els.reading.innerHTML = items
+          .map(
+            ([label, text]) => `
+              <article class="reading-item">
+                <p class="reading-label">${label}</p>
+                <p class="reading-text">${text}</p>
+              </article>
+            `,
+          )
+          .join("");
+      }
+
+      function showResult() {
+        const bits = state.lines.map((line) => line.bit);
+        const code = logic.linesToCode(bits);
+        const hexagram = logic.findHexagramByCode(hexagrams, code);
+        if (!hexagram) {
+          els.lastCast.textContent = "卦象没匹配上，再摇一次。";
+          return;
+        }
+
+        els.resultAttempt.textContent = `第 ${state.attempt} 次`;
+        els.resultKicker.textContent = state.attempt === 1 ? "天意已落定" : "你又改了一次剧本";
+        els.resultTitle.textContent = hexagram.name;
+        els.resultVibe.textContent = hexagram.vibe;
+        els.resultLines.innerHTML = renderHexagramLines(hexagram.code);
+        els.resultNumber.textContent = `第 ${String(hexagram.number).padStart(2, "0")} 卦`;
+        els.resultCode.textContent = `编码 ${hexagram.code}`;
+        renderReading(hexagram);
+        setStage("result");
+      }
+
+      async function tossLine() {
+        if (isTossing || state.lines.length >= 6) return;
+        isTossing = true;
+        els.tossButton.disabled = true;
+        els.lastCast.textContent = "铜钱翻面中...";
+        els.shellVessel.classList.add("shaking");
+        els.coins.forEach((coin) => coin.classList.add("tossing"));
+
+        const coins = randomCoins();
+        await new Promise((resolve) => window.setTimeout(resolve, 820));
+
+        renderCoins(coins);
+        els.coins.forEach((coin) => coin.classList.remove("tossing"));
+        els.shellVessel.classList.remove("shaking");
+        const line = logic.coinsToLine(coins);
+        state.lines.push({ ...line, coins });
+        els.lastCast.textContent = `${coins.map((coin) => (coin === "heads" ? "正" : "反")).join(" ")}，${line.label}`;
+        isTossing = false;
+        renderCast();
+
+        if (state.lines.length === 6) {
+          await new Promise((resolve) => window.setTimeout(resolve, 280));
+          showResult();
+        }
+      }
+
+      function startCasting() {
+        state.stage = "casting";
+        setStage("casting");
+        renderCoins(["heads", "tails", "heads"]);
+        renderCast();
+      }
+
+      function recast() {
+        state = logic.resetForRecast(state);
+        els.lastCast.textContent = "这次你说了算。";
+        renderCoins(["tails", "heads", "tails"]);
+        setStage("casting");
+        renderCast();
+      }
+
+      els.startButton.addEventListener("click", startCasting);
+      els.tossButton.addEventListener("click", tossLine);
+      els.recastButton.addEventListener("click", recast);
+
+      renderCast();
+    </script>
+  </body>
+</html>
