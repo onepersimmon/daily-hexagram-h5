@@ -51,6 +51,8 @@ with sync_playwright() as p:
     expect(page.locator("#shareCardMeta")).to_contain_text("下下卦")
     page.locator("#villainButton").click()
     expect(page.locator("#villainPanel.active")).to_have_count(1)
+    expect(page.locator(".paper-villain img")).to_have_attribute("src", "assets/paper-villain.png")
+    expect(page.locator(".stomp-foot img")).to_have_attribute("src", "assets/stomp-foot.png")
     page.wait_for_timeout(2500)
     expect(page.locator("#villainText")).to_contain_text("霉运已转移到小人身上")
     expect(page.locator("#villainButton")).to_contain_text("重新摇一卦")

@@ -13,6 +13,8 @@
 - `coin-head.png`
 - `coin-tail.png`
 - `turtle-shell.png`
+- `paper-villain.png`
+- `stomp-foot.png`
 
 ## Open
 
